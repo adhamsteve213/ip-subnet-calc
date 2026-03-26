@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subnetting Calculator</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .container-main {
+            max-width: 900px;
+        }
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        .card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px 15px 0 0 !important;
+            padding: 25px;
+        }
+        .card-header h2 {
+            margin: 0;
+            font-weight: 600;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            padding: 10px 30px;
+            font-weight: 500;
+            border-radius: 8px;
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        .form-control {
+            border-radius: 8px;
+            border: 2px solid #e0e0e0;
+            padding: 12px;
+            font-size: 15px;
+        }
+        .form-control:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+        .form-label {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+        }
+        .alert-danger {
+            background-color: #ffe5e5;
+            border: 2px solid #ff6b6b;
+            color: #c92a2a;
+            border-radius: 8px;
+        }
+        .alert-info {
+            background-color: #e5f4ff;
+            border: 2px solid #4da3ff;
+            color: #0051b3;
+            border-radius: 8px;
+        }
+        .subnet-card {
+            background: #f8f9ff;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 12px;
+            border-left: 4px solid #667eea;
+            transition: all 0.3s ease;
+        }
+        .subnet-card:hover {
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+        }
+        .subnet-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            font-size: 14px;
+        }
+        .subnet-label {
+            font-weight: 600;
+            color: #555;
+        }
+        .subnet-value {
+            color: #667eea;
+            font-weight: 700;
+            font-family: 'Courier New', monospace;
+        }
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: white;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container container-main">
+        <a href="{% url 'ipcalc:calculator' %}" class="back-link">← Back to IP Calculator</a>
+
+        <div class="card">
+            <div class="card-header">
+                <h2>🔀 Subnetting Calculator</h2>
+            </div>
+            <div class="card-body p-4">
+                <p class="text-muted">Divide a network into smaller subnets. Enter the network in CIDR notation (e.g., 192.168.0.0/24) and the number of subnets you want to create.</p>
+
+                <form id="subnetting-form">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="network" class="form-label">Network (CIDR notation)</label>
+                            <input type="text" id="network" class="form-control" placeholder="e.g., 192.168.0.0/24" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="num-subnets" class="form-label">Number of Subnets</label>
+                            <input type="number" id="num-subnets" class="form-control" placeholder="e.g., 4" min="2" max="256" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Calculate Subnets</button>
+                </form>
+
+                <div id="error-message"></div>
+                <div id="subnets-container" class="mt-4"></div>
+            </div>
+        </div>
+
+        <div class="row mt-5">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">📚 How to Use</h5>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>CIDR Notation:</strong> Network address followed by a slash and the number of bits in the prefix.</p>
+                        <p><strong>Examples:</strong></p>
+                        <ul>
+                            <li>192.168.0.0/24 - Class C network with 254 usable hosts</li>
+                            <li>172.16.0.0/12 - Class B network with 1,048,574 usable hosts</li>
+                            <li>10.0.0.0/8 - Class A network with 16,777,214 usable hosts</li>
+                        </ul>
+                        <p><strong>Note:</strong> The calculator will divide the network into the nearest power-of-2 number of subnets.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.getElementById('subnetting-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const network = document.getElementById('network').value.trim();
+            const numSubnets = document.getElementById('num-subnets').value;
+            const errorDiv = document.getElementById('error-message');
+            const subnetsContainer = document.getElementById('subnets-container');
+
+            errorDiv.innerHTML = '';
+            subnetsContainer.innerHTML = '';
+
+            // Get CSRF token
+            const csrfToken = document.querySelector('input[name="csrfmiddlewaretoken"]')?.value ||
+                             document.querySelector('[name=csrfmiddlewaretoken]')?.value ||
+                             getCookie('csrftoken');
+
+            fetch('{% url "ipcalc:subnetting" %}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken
+                },
+                body: JSON.stringify({
+                    network: network,
+                    num_subnets: numSubnets
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    errorDiv.innerHTML = `<div class="alert alert-danger">✗ ${data.error}</div>`;
+                } else if (data.subnets) {
+                    let html = '<h4 class="mb-3">✓ Generated Subnets:</h4>';
+                    data.subnets.forEach((subnet, index) => {
+                        html += `
+                            <div class="subnet-card">
+                                <strong>Subnet ${index + 1}: ${subnet.network}</strong>
+                                <div class="subnet-item">
+                                    <span class="subnet-label">Network Address:</span>
+                                    <span class="subnet-value">${subnet.network_address}</span>
+                                </div>
+                                <div class="subnet-item">
+                                    <span class="subnet-label">Broadcast Address:</span>
+                                    <span class="subnet-value">${subnet.broadcast_address}</span>
+                                </div>
+                                <div class="subnet-item">
+                                    <span class="subnet-label">Usable Hosts:</span>
+                                    <span class="subnet-value">${subnet.usable_hosts}</span>
+                                </div>
+                                <div class="subnet-item">
+                                    <span class="subnet-label">First Usable Host:</span>
+                                    <span class="subnet-value">${subnet.first_usable_host}</span>
+                                </div>
+                                <div class="subnet-item">
+                                    <span class="subnet-label">Last Usable Host:</span>
+                                    <span class="subnet-value">${subnet.last_usable_host}</span>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    subnetsContainer.innerHTML = html;
+                }
+            })
+            .catch(err => {
+                errorDiv.innerHTML = `<div class="alert alert-danger">✗ Error: ${err.message}</div>`;
+            });
+        });
+
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+    </script>
+</body>
+</html>
+
